@@ -3,6 +3,9 @@ Drive Agricultural Tractor in Vineyard Using Unreal Engine
 Links:
 https://www.mathworks.com/help/robotics/ug/drive-agricultural-tractor-in-vineyard-using-unreal-engine.html
 
+Links uz šķiet šo pašu risinājumu, vai arī ļoti līdzīgu (Github):
+https://github.com/mathworks-robotics/Tractor-Sprayer-Navigation-in-Vineyard/blob/main/data/waypointsVineyard.mat
+
 This example shows how to generate a trajectory for an autonomous agricultural tractor and drive it between parallel rows of vines in a vineyard using Unreal Engine® simulation. 
 The tractor navigates at a constant velocity, covering adjacent rows in a back-and-forth pattern.
 Traktora modelis: Ielādē kompaktā lauksaimniecības traktora modeli ar mazu griešanās rādiusu, kas pielāgots braukšanai starp rindām (piemēram, caur Simulation 3D Agricultural Tractor bloku vai loadvehicle("agriculturaltractor")).
