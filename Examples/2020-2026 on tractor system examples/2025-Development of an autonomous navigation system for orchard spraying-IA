@@ -1,0 +1,41 @@
+# Daudzsensoru sistēmas arhitektūra un datu integrācija augļu dārza robotam (Jiang & Ahamed, 2025)
+
+Links:
+https://www.sciencedirect.com/science/article/pii/S016816992500465X#f0005
+
+## Bibliogrāfiskā atsauce
+**Jiang, A., & Ahamed, T. (2025).** *Development of an autonomous navigation system for orchard spraying robots integrating a thermal camera and LiDAR using a deep learning algorithm under low- and no-light conditions*. Computers and Electronics in Agriculture, 235, 110359. [DOI: 10.1016/j.compag.2025.110359](https://doi.org)
+
+---
+
+## Pētījuma mērķis un konteksts
+Standarta RGB kameras un GNSS sistēmas augļu un ogu dārzos saskaras ar divām nopietnām problēmām: krasām apgaismojuma izmaiņām (pārgaismošana tiešā saulē vai nespēja strādāt krēslā/naktī) un GNSS signāla traucējumiem zem blīvas lapotnes. Autori izstrādāja autonomu miglošanas platformu, kas spēj pārvietoties pa dārza rindām gan dienā, gan pilnīgā tumsā.
+
+---
+
+## Autoru izvēlētie aparatūras un programmatūras risinājumi (ar pamatojumu)
+
+### 1. Sensoru izvēle un to savstarpējā kompensācija
+* **Termokamera (*FLIR ADK*):** Izvēlēta, jo tā ir jutīga pret siltumstarojumu, nevis redzamo gaismu. Tas ļauj atpazīt koku stumbrus un braucamo ceļu pilnīgā tumsā vai pretgaismā. *Trūkums:* monokulāra termokamera nespēj izmērīt precīzu attālumu līdz objektiem.
+* **2D LiDAR (*SICK LMS511-20100 PRO*):** Izvēlēts 3D LiDAR vietā, lai **samazinātu skaitļošanas jaudas patēriņu** un nodrošinātu reāllaika darbību (190° skenēšanas leņķis, 0.25° leņķiskā izšķirtspēja, 761 attāluma punkts vienā skenējumā). *Trūkums:* 2D LiDAR redz tikai punktus vienā plaknē (50 cm augstumā no zemes) un nespēj atšķirt koka stumbru no sētas vai nezāļu cera.
+* **Pamatojums apvienošanai (*Sensor Fusion*):** Termokamera veic semantisko atpazīšanu (kas tas ir?), bet 2D LiDAR nodrošina telpisko precizitāti (cik tālu tas ir?).
+
+### 2. Aparatūras arhitektūra un saskarnes
+Sistēma sadalīta četros skaidros aparatūras moduļos:
+1. **Uztveres modulis (*Perception Module*):** *FLIR ADK* kamera + *SICK* LiDAR.
+2. **Vadības modulis (*Control Module*):** Portatīvais dators (*Intel i7-10750H, 32 GB RAM, NVIDIA RTX 2060*), kurā Python un Qt vidē notiek attēlu apstrāde, un *Arduino Uno Rev3* mikrokontrolieris, kas saņem maršruta komandas no datora.
+3. **Izpildmehānismu modulis (*Driver Module*):** *Sabertooth* motoru draiveris (piedziņai), *ASMC-04B* servokontrolieris (stūrēšanai) un releju modulis (sprauslām un apgaismojumam).
+4. **Barošanas modulis (*Power Module*):** 500 W pārnēsājamā baterija ar sprieguma pārveidotāju.
+
+### 3. Algoritmiskie risinājumi un datu sinhronizācija
+* **Segmentācija ar YOLACT:** Izvēlēts reāllaika instanču segmentācijas modelis *YOLACT* (ar *ResNet-50* mugurkaulu), jo tas ģenerē gan objektu robežkārbās (*bounding boxes*), gan precīzas maskas ātrāk nekā divpakāpju modeļi (piemēram, *Mask R-CNN*).
+* **Koordinātu transformācija (LiDAR $\rightarrow$ Kamera):** Lai apvienotu abus sensorus, autori vispirms veica kameras kalibrāciju (*MATLAB*), iegūstot iekšējos parametrus (fokusa attālumu $f_x, f_y$ un optisko centru $c_x, c_y$), bet ar *Perspective-n-Point (PnP)* metodi noteica ārējos parametrus (rotācijas matricu $r$ un nobīdi $t$). Tas ļāva projicēt LiDAR pasaules koordinātas $(L_x, L_y, L_z)$ tieši kameras pikseļu koordinātās $(T_u, T_v)$.
+* **Divpakāpju validācija (Mākslīgais dārzs $\rightarrow$ Reāls kastaņu dārzs):** Vispirms sistēma tika testēta mākslīgi izveidotā 3×3 koku rindu poligonā (sasniedzot 83.74% mAP un 0.21 m trajektorijas kļūdu), bet pēc tam — reālā kastaņu dārzā (0.20 m kļūda dienā un 0.14–0.19 m naktī).
+* **Atklātā problēma reālajā vidē:** Reālajā dārzā koku stumbru apakšdaļā bija lapas, kuras LiDAR ieskanēja, bet YOLACT (apmācīts tikai uz kailiem stumbriem) neiekļāva maskā, radot datu nesakritību. Autori to atrisināja, iekļaujot apakšējās lapas treniņdatu marķējumā un samazinot datu pārklāšanās slieksni no 90% uz 70%.
+
+---
+
+## Ko šis darbs sniedz manam kursa un bakalaura darbam?
+1. **Gatava aparatūras saskarņu arhitektūra:** Raksta 1. attēls (*Hardware connection diagram*) kalpo kā tiešs references modelis mana kursa darba sadaļai par attēlu ieguves sistēmas uzbūvi — skaidri nodalīts sensoru bloks, galvenais skaitļošanas mezgls (kurā darbosies attēlu satveršanas un neironu tīkla programmatūra) un zemāka līmeņa mikrokontrolieris (piemēram, *Arduino* vai *STM32* kameras aparatūras trigera sinhronizācijai).
+2. **Kameras kalibrācijas un ģeoreferencēšanas matemātika:** Rakstā izmantotā 3D-uz-2D koordinātu transformācijas matrica ir tieši pielietojama gan UE5 virtuālajai kamerai, gan reālajai sistēmai uz traktora, lai sasaistītu katru upeņu krūma kadru ar telpiskajām koordinātām.
+3. **Brīdinājums bakalaura darbam par upeņu krūmu specifiku:** Upeņu krūmi ir daudz blīvāki un zemāki par ābelēm vai kastaņiem, un to zari un lapas rada spēcīgus aizsegumus (*occlusions*). Autoru pieredze ar apakšējo lapu radītajiem traucējumiem un apgaismojuma svārstībām pamato nepieciešamību jau UE5 simulācijā modelēt blīvu lapotni un dažādus saules leņķus, kā arī reālajā sistēmā apsvērt mākslīgo apgaismojumu vai globālā aizvara (*Global Shutter*) kameras.
