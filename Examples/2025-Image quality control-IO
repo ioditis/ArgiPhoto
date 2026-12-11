@@ -1,0 +1,58 @@
+# Lauksaimniecības tehnikas uztveres sistēmu arhitektūra un attēla kvalitātes kontrole (Lee, 2025)
+
+## Bibliogrāfiskā atsauce
+**Lee, C. (2025).** *Design of a perception system for the safety of highly automated agricultural machines* [Doktora disertācija, 
+Minhenes Tehniskā universitāte / TUM]. [MediaTUM repozitorijs](https://tum.de)
+Links:
+https://mediatum.ub.tum.de/doc/1795132/1795132.pdf
+
+## Pētījuma mērķis un konteksts
+Darbs izstrādāts Minhenes Tehniskajā universitātē (TUM) sadarbībā ar industriālo partneri *Sensor-Technik Wiedemann GmbH (STW)*. 
+Autors risina problēmu, ka lauksaimniecības tehnikas kameras un mākslīgā intelekta (MI) modeļi var kļūt nedroši pat bez aparatūras bojājumiem — putekļu, lietus lāšu, miglas, saules atspīdumu vai vibrāciju dēļ (*SOTIF — ISO 21448*). Darbā izveidota pilna uztveres sistēmas arhitektūra un reāllaika attēla kvalitātes uzraudzības modelis (**IQSM**), kas validēts uz reāla traktora.
+
+---
+
+## Autora izvēlētie tehniskie risinājumi un pamatojums
+
+### 1. Industriālā aparatūras platforma un saskarnes (*STW HPX.ai-vision*)
+* **Aparatūra (F pielikums):** Rūpniecisks multiprocesoru vadības bloks *STW HPX.ai-vision* (*AMD Zynq UltraScale+ MPSoC*, 
+drošības mikrokontrolieris *Infineon AURIX* un MI paātrinātājs *Hailo-8 NPU*, 26 TOPS) bez ventilatora darbam no $-40\,^\circ\text{C}$ līdz $+85\,^\circ\text{C}$.
+* **Kameru saskarnes:** Līdz **8 GMSL2 kameru ieejām** ar integrētu barošanu, kā arī *CAN*, *Ethernet* un *RS232* saskarnes.
+* **Pamatojums:** *GMSL2* izvēlēts zema latentuma datu pārraidei un mehāniskai noturībai pret vibrācijām, 
+savukārt *Hailo-8* nodrošina 8-bitu kvantizēta (INT8) drošības modeļa darbību ar minimālu skaitļošanas slodzi (~0,56% no jaudas pie 30 FPS).
+
+### 2. Sensoru salīdzināšanas metrika (*Perception Density*) un 6 sensoru tests
+* **Jauna metrika (1. publikācija):** Ieviests *Uztveres blīvums* ($\text{PD}$, punkti uz leņķa grādu), 
+lai objektīvi salīdzinātu dažādu sensoru telpisko izšķirtspēju (piemēram, RGB kamerai $\text{PD}_{HV} = 23,3$, 
+stereo kamerai $25,8$, 16-staru LiDAR tikai $2,2$, bet FMCW radaram $0,3$).
+* **Lauka salīdzinājums (5 scenāriji):** Salīdzināti RGB, stereo (*Nerian Karmin3*), termālā (*FLIR Boson*), 
+ToF (*PMD Pico flexx*), LiDAR (*Velodyne VLP-16*) un radars (*TI IWR1642*).
+* **Secinājums:** RGB/stereo kamerām ir augstākā detalizācija objektu atpazīšanai, 
+bet tās ir visjutīgākās pret netīrumiem, miglu, apgaismojuma maiņu un aizsegumiem (*occlusions*), tāpēc nepieciešama nepārtraukta attēla kvalitātes uzraudzība.
+
+### 3. Divkanālu sistēmas arhitektūra (*Doer–Checker* + *IQSM*)
+* **Galvenais kanāls (*Doer*):** Veic pamatuzdevumu (objektu detektēšanu ar *YOLOv8*).
+* **Drošības kanāls (*Checker — FMS + IQSM*):** Viegls neironu tīkls (*Inception-v3* bāze, 9,0 M parametru), kas katram kadram aprēķina divus rādītājus:
+  * **IDC** (*Input Distribution Confidence*) — vai kadrs atbilst apmācības datu videi (nav *Out-of-Distribution*).
+  * **MOBC** (*Modelled Output Behaviour Confidence*) — vai attēla fiziskā kvalitāte ir pietiekama drošai detektēšanai.
+  * Kopējais drošības rādītājs: $\text{ROBC} = \text{IDC} \times \text{MOBC}$. Ja $\text{ROBC} < 50\%$, 
+sistēma ieslēdz drošo režīmu vai brīdina operatoru, kā arī diagnosticē cēloni (migla, lietus lāses, netīra lēca).
+
+### 4. Fiziskais attēlu degradācijas simulators uz traktora (E pielikums)
+* **Risinājums:** Uz *TUM AMX* traktora uzstādīts 3D drukāts divkameru korpuss priekšā stereo kamerām (*ZED Mini* un *ZED 2i*), 
+kurā ar ultraskaņas mitrinātāju un sprauslām reāllaikā tika ģenerēta migla, lietus lāses un netīrumi uz lēcas (iegūti 1420 sinhronizēti kadri, 1920×1080).
+* **Rezultāts:** *IQSM* sasniedza **97,6%–98,9% precizitāti** nedrošu kadru atpazīšanā un samazināja neatklāto kļūdu risku aptuveni **20 reizes** ($\text{MDR} \approx 95\%$).
+
+---
+
+## Ko šis darbs sniedz manam kursa un bakalaura darbam?
+1. **Rūpnieciskas aparatūras arhitektūras etalons (kursa darbam):** *STW HPX.ai-vision* platformas uzbūve (GMSL2 kameru ieejas + Ethernet/CAN + Edge AI paātrinātājs)
+un *Doer–Checker* arhitektūra sniedz gatavu, standartiem atbilstošu struktūru kursa darba sadaļai par attēlu ieguves sistēmu aparatūras saskarnēm.
+2. **Kameru salīdzināšanas metodoloģija:** *Perception Density (PD)* formulas un 7. tabulas dati ļauj matemātiski pamatot kameras izšķirtspējas
+un redzes leņķa (FOV) izvēli attiecībā pret attālumu līdz upeņu krūmu rindai.
+3. **Automātiska kadru kvalitātes filtrēšana (bakalaura darbam):** Braucot ar traktoru pa upeņu lauku,
+uz lēcas var nonākt putekļi, lapas vai rasas pilieni, bet saule var pārgaismot kadrus.
+*IQSM* pieeju var izmantot kā automātisku "kvalitātes filtru" fotofiksācijas sistēmā,
+lai atsijātu bojātus kadrus vai brīdinātu traktora vadītāju par nepieciešamību notīrīt kameras lēcu.
+4. **Simulācijas un reālā lauka sasaiste:** Autora izmantotā sintētisko kropļojumu (izplūdums, troksnis,
+migla, netīrumu maskas) pieeja ir tieši ieviešama jau **UE5 simulācijas posmā**, lai pārbaudītu datu ieguves sistēmas noturību pirms došanās uz upeņu lauku.
